@@ -122,6 +122,25 @@
       tags: [ssh, cis_5.1.1]
 
     # ---------------- Firewalld (CIS section 4.2) ----------------
+    - name: "CIS 4.2 | Gather service unit states for firewalld"
+      ansible.builtin.service_facts:
+      tags: [firewall, cis_4.2]
+
+    - name: "CIS 4.2 | firewalld is enabled and running"
+      ansible.builtin.set_fact:
+        cis_results: "{{ cis_results + [check] }}"
+      vars:
+        firewalld_unit: >-
+          {{ ansible_facts.services.get('firewalld',
+             ansible_facts.services.get('firewalld.service', {})) }}
+        check:
+          control: "4.2"
+          description: "firewalld service is active and enabled"
+          passed: >-
+            {{ firewalld_unit.get('state', 'not-found') == 'running'
+               and firewalld_unit.get('status', 'not-found') == 'enabled' }}
+      tags: [firewall, cis_4.2]
+
     - name: "CIS 4.2.1 | Read firewalld public zone configuration"
       ansible.builtin.command: "firewall-cmd --permanent --zone=public {{ item }}"
       changed_when: false
