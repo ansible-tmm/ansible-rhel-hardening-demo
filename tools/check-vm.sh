@@ -36,6 +36,9 @@ if [ "${1:-}" = stage ]; then
   exit $?
 fi
 
+echo "== HOST =="
+echo "$vm · $ip"
+
 run '
 echo "== ROOT LOGIN =="
 sudo -n sshd -T | grep -E "^(permitrootlogin|passwordauthentication)"
