@@ -1,0 +1,64 @@
+---
+# reset.yml — restore the demo before-state after a recorded apply run.
+#
+# Reverts hardening.yml: removes the sshd and pwquality drop-ins, restores
+# default password aging, removes firewalld, and re-enables the staged
+# cups/avahi services. The point: the NEXT apply run shows real changes
+# again (changed=8) instead of an idempotent no-op. For take-redos only —
+# this is not a security tool, it deliberately un-hardens the host.
+#
+# Usage: run the "RHEL hardening - reset" job template in Controller.
+
+- name: Reset RHEL 9 host to the demo before-state
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Remove the hardening sshd drop-in
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/99-hardening.conf
+        state: absent
+
+    - name: Restore default password aging (PASS_MAX_DAYS)
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^PASS_MAX_DAYS'
+        line: "PASS_MAX_DAYS\t99999"
+
+    - name: Restore default password aging (PASS_MIN_DAYS)
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^PASS_MIN_DAYS'
+        line: "PASS_MIN_DAYS\t0"
+
+    - name: Remove the pwquality drop-in
+      ansible.builtin.file:
+        path: /etc/security/pwquality.conf.d/99-hardening.conf
+        state: absent
+
+    - name: Remove firewalld
+      ansible.builtin.dnf:
+        name: firewalld
+        state: absent
+
+    - name: Ensure the staged services are installed
+      ansible.builtin.dnf:
+        name:
+          - cups
+          - avahi
+        state: present
+
+    - name: Re-enable the staged services
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - cups
+        - avahi-daemon
+
+    - name: Restart sshd to apply the reverted config
+      ansible.builtin.systemd:
+        name: sshd
+        state: restarted
