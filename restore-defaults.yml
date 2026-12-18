@@ -1,5 +1,6 @@
 ---
-# reset.yml — restore the demo before-state after a recorded apply run.
+# restore-defaults.yml — restore the VM to its default, pre-hardening state
+# after a recorded apply run.
 #
 # Reverts hardening.yml: removes the sshd and pwquality drop-ins, restores
 # default password aging, removes firewalld, and re-enables the staged
@@ -7,9 +8,10 @@
 # again (changed=8) instead of an idempotent no-op. For take-redos only —
 # this is not a security tool, it deliberately un-hardens the host.
 #
-# Usage: run the "RHEL hardening - reset" job template in Controller.
+# Usage: run the "RHEL hardening - restore defaults" job template in
+# Controller.
 
-- name: Reset RHEL 9 host to the demo before-state
+- name: Restore RHEL 9 VM defaults (pre-hardening state)
   hosts: all
   become: true
   gather_facts: false
